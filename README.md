@@ -1,7 +1,10 @@
 # Your TV Friend: Android TV Debloater & Your UI Launcher
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-0.0.3-success.svg)](docs/changelog.md)
+[![Release](https://img.shields.io/github/v/release/zvirox/your-tv-friend?include_prereleases&style=flat-square&label=release&labelColor=111213&color=10B981)](https://zvirox.in/downloads/ytf/)
+[![Website](https://img.shields.io/badge/project-zvirox.in%2Fprojects%2Fytf-3355FF?style=flat-square&labelColor=111213)](https://zvirox.in/projects/ytf/)
+[![Downloads](https://img.shields.io/badge/download-APK%20via%20zvirox.in-3355FF?style=flat-square&labelColor=111213)](https://zvirox.in/downloads/ytf/)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square&labelColor=111213)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-0.0.3-success.svg?style=flat-square&labelColor=111213)](docs/changelog.md)
 [![APK Size](https://img.shields.io/badge/APK_Size-1.4_MB-informational.svg)](launcher/app/build/outputs/apk/release/app-release.apk)
 [![Target SDK](https://img.shields.io/badge/Target_SDK-34_(Android_14)-orange.svg)](launcher/app/build.gradle)
 [![Min SDK](https://img.shields.io/badge/Min_SDK-26_(Android_8.0)-purple.svg)](launcher/app/build.gradle)
