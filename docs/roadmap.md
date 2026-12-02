@@ -35,8 +35,6 @@ This document tracks upcoming features, engineering milestones, and optimization
 
 ## 3. Long-Term Architectural Goals
 
-- [ ] **Zero-Dependency Rust ADB Engine**:
-  - Optional standalone single-binary debloater written in Rust for zero-Python systems.
 - [ ] **Wide Color Gamut (DCI-P3 / BT.2020) & HDR Support**:
   - Native 10-bit color profile support on HDR10/Dolby Vision TV panels.
 - [ ] **Multi-Profile Support**:

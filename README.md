@@ -1,4 +1,4 @@
-# Your TV Friend: Android TV Debloater & Your UI Launcher
+# Your TV Friend: Android TV Launcher
 
 [![Release](https://img.shields.io/github/v/release/zvirox/your-tv-friend?include_prereleases&style=flat-square&label=release&labelColor=111213&color=10B981)](https://zvirox.in/downloads/ytf/)
 [![Website](https://img.shields.io/badge/project-zvirox.in%2Fprojects%2Fytf-3355FF?style=flat-square&labelColor=111213)](https://zvirox.in/projects/ytf/)
@@ -11,7 +11,7 @@
 [![Styles](https://img.shields.io/badge/Styles-5_selectable_looks-indigo.svg)](UI_MAP.md)
 [![Languages](https://img.shields.io/badge/Languages-26-brightgreen.svg)](launcher/app/src/main/assets/i18n)
 
-A non-destructive Android TV cleanup tool and a native television launcher, **Your UI**, written in
+A native television launcher, **Your UI**, written in
 plain Java (no Kotlin, no web views) for 1080p and 4K televisions down to Android 8.0.
 
 The launcher ships **five selectable looks** — Glass UI (the default), Material 3 Expressive, Win UI,
@@ -23,7 +23,7 @@ launcher: same motion, same geometry, same icons, same navigation.
 **Retro UI home theme** — For You picks, the shelf and the five top buttons in the flat beige look.
 Every look draws this same screen: only the palette, surfaces and shape change.
 
-This project is inspired by CleanYourTV and FreeMyTV.
+This project is a standalone launcher for Android TV and Google TV.
 
 ---
 
@@ -34,21 +34,17 @@ This project is inspired by CleanYourTV and FreeMyTV.
 │                        YOUR TV FRIEND TOPOLOGY                         │
 └────────────────────────────────────────────────────────────────────────┘
                                      │
-           ┌─────────────────────────┴─────────────────────────┐
-           ▼                                                   ▼
-┌───────────────────────────────────────┐   ┌───────────────────────────────────────┐
-│           DEBLOAT SUBSYSTEM           │   │                YOUR UI                │
-│               (tools/)                │   │              (launcher/)              │
-├───────────────────────────────────────┤   ├───────────────────────────────────────┤
-│ • Pure-Python ADB client (tv.py)      │   │ • Package: io.yourtv.home           │
-│ • Recovery ledger (recovery.py)       │   │ • Five looks, one behaviour           │
-│ • Drift check after TV updates        │   │ • Liquid-glass home (Glass UI)        │
-│ • Privacy / ACR / telemetry audit     │   │ • TMDB picks from installed apps      │
-│ • Chunked APK push (b64push.py)       │   │ • TV Input Framework (HDMI/AV/USB)    │
-│ • 297 device profiles (examples/)     │   │ • Open-Meteo weather, Binance prices  │
-│ • Disable / restore, no uninstall     │   │ • Photo screensaver + sleep timer     │
-└───────────────────────────────────────┘   │ • 26 languages                        │
-                                            └───────────────────────────────────────┘
+                                     ▼
+┌───────────────────────────────────────────────────────────────────────┐
+│                                 YOUR UI                               │
+│                               (launcher/)                             │
+├───────────────────────────────────────────────────────────────────────┤
+│ • Package: io.yourtv.home           • Photo screensaver + sleep timer │
+│ • Five looks, one behaviour         • 26 languages                    │
+│ • Liquid-glass home (Glass UI)      • TMDB picks from installed apps  │
+│ • TV Input Framework (HDMI/AV/USB)  • Open-Meteo weather, Binance     │
+└───────────────────────────────────────────────────────────────────────┘
+      Host-side build & deploy tools live in tools/ (see §6).
 ```
 
 ---
@@ -169,8 +165,6 @@ Romanian, Russian, Swedish, Thai, Turkish, Ukrainian, Vietnamese, Chinese (Simpl
 - Your UI is installed as a normal app; it only takes the Home role when the install script asks.
 - A watchdog counts crashes: three within five minutes and the TV's original home screen is given
   back automatically.
-- The debloat half never uninstalls anything (see below), and the tool refuses lists that would
-  remove what the TV needs.
 
 ---
 
@@ -225,20 +219,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell am start -n io.yourtv.home/.MainActivity
 ```
 
-### Method 3: Debloat first, launcher later
-
-```bash
-# Validate a list against the safety rules for a device profile
-python3 tools/check.py examples/xiaomi-mitv-aetp0-dofus/debloat.txt
-
-# Apply it (non-destructive: pm disable-user, never uninstall)
-TV_HOST=<YOUR_TV_IP> ./tools/disable.sh examples/xiaomi-mitv-aetp0-dofus/debloat.txt
-
-# Undo it exactly, from the recorded pre-change state
-TV_HOST=<YOUR_TV_IP> ./tools/restore.sh examples/xiaomi-mitv-aetp0-dofus/debloat.txt
-```
-
-### Method 4: Sideload the APK
+### Method 3: Sideload the APK
 
 Take `launcher/app/build/outputs/apk/release/app-release.apk` from a build (or
 `Your-UI-v0.0.3.apk` from the latest release — size and SHA-256 in
@@ -263,35 +244,23 @@ file manager and launch **Your UI** from the app drawer. 0.0.3 is a new package:
 
 ---
 
-## 6. The Debloat Tools
+## 6. The Tools
 
 Everything under `tools/` talks to the TV with its own small ADB client (`tv.py`), so the tools
 themselves do not need the `adb` binary — only Python 3 and a reachable TV with debugging allowed.
 
-- **`disable.sh`** — validates the list (bare package names only) and disables each package with
-  `pm disable-user --user 0`. Nothing is uninstalled; a package can always come back.
-- **`recovery.py` / `restore.sh`** — before the first change, the TV's real state is recorded
-  (which packages were already disabled, which component owned Home, the animation scales). Restore
-  replays that record, so undo means undo — not "enable everything".
-- **`check.py`** — compares the TV with the list it was given and exits non-zero on drift, which is
-  what a firmware update causes (it re-enables packages and hands Home back). `--fix` re-applies the
-  list without touching the recovery record.
-- **`privacy.py`** — audits what the firmware runs for voice, ACR and telemetry, with the evidence
-  for each name, and can write the candidates out as a debloat list.
+- **`tv.py`** — the ADB-over-TCP client used by the install script: probe, shell commands,
+  screenshots, key presses and batches.
 - **`b64push.py`** — pushes large files (the APK, photos) through one shell channel in 48 KB base64
   chunks and verifies the copy with `md5sum`, for TVs whose ADB sync push or `adb install` stalls.
+- **`adb-closed.py`** — checks that the TV's ADB port is closed again after debugging is switched off.
 - **`photos.py`** — sends your own photos to the launcher over the app's folder or the photo inbox,
   whichever the Android version allows (see [Your own photos](#your-own-photos)).
-- **`adb-closed.py`** — checks that the TV's ADB port is closed again after debugging is switched off.
 - **`bench.py`, `trace.py`, `screendiff.py`** — frame-time benchmarks, Perfetto traces and
   screenshot diffs used while tuning the launcher.
-- **`examples/`** — 297 per-model folders (Xiaomi, TCL, Sony, Hisense, Philips, Skyworth, Chromecast,
-  Onn, NVIDIA, projectors, …) with the packages that model ships and a tested list.
-
-The safety rules are shared by every entry point: system-critical and launcher-critical packages are
-refused by pattern (`CORE`), packages owning the saved Wi-Fi network (Google's and OEM `setupwraith`)
-are protected so a TV cannot lose its network, and a stock launcher is only disabled once Your UI
-has proven it answers Home.
+- **`theme.sh` / `theme.ps1`** — helpers for working on the launcher's looks from a host machine.
+- **`manage.py`** — one place for the project's add-ons, themes and switches: what each is, its
+  screenshot, and installing or removing it the way its creator wrote it down.
 
 ---
 
@@ -332,18 +301,11 @@ tools/venv/bin/python tools/screendiff.py before.png after.png
 
 Your TV Friend and Your UI are independent open-source projects. They are not affiliated with,
 endorsed by or sponsored by any TV maker, platform or streaming service. Brand, model, service and
-app names are used only to say which TV a list was tested on or what the launcher works with, and
-remain the trademarks of their owners.
+app names are used only to say what the launcher works with, and remain the trademarks of their
+owners.
 
-The debloat tools work only through settings the TV itself offers to its owner: Developer options,
-ADB debugging and Android's own `pm disable-user`, the same switch as Settings › Apps › Disable. They
-do not root the TV, flash firmware, or bypass any lock, DRM or copy protection, and the repo contains
-no manufacturer software, firmware or APKs.
-
-Nothing on the TV is uninstalled: the debloat tools only disable packages, and `tools/restore.sh`
-replays the record it made, so undo means undo. Your UI is installed as a normal app and is removed
-the same way. You run this on a TV you own, at your own risk, and changing a TV's software may
-affect its warranty or support.
+Your UI is installed as a normal app and is removed the same way. You run this on a TV you own, at
+your own risk, and changing a TV's software may affect its warranty or support.
 
 Everything here is provided as is, without warranty of any kind, under the MIT licence below.
 

@@ -21,18 +21,14 @@ ram_budget: "< 35 MB" active RSS
 ```
 
 ### Non-Negotiable Engineering Invariants
-1. **Zero-Brick Guarantee**:
-   - Never invoke `pm uninstall` on system packages. Only use reversible `pm disable-user --user 0`.
-   - Never disable packages matching the immutable `CORE_RE` regex (`android`, `systemui`, `permissioncontroller`, `packageinstaller`, `settings`, `ext.services`).
-   - Safeguard `setupwraith` whenever Wi-Fi credentials are owned by Google Provisioning.
-2. **APK Budget Compliance**:
+1. **APK Budget Compliance**:
    - Release APK must stay strictly below **512 KB**.
    - No heavy 3rd-party dependencies (e.g., Glide, Picasso, Retrofit, OkHttp). Image loading, HTTP streaming, JSON parsing, and animations must rely on lean Android platform APIs and lightweight AndroidX libraries.
-3. **10-Foot Leanback Experience**:
+2. **10-Foot Leanback Experience**:
    - No touch-first patterns. All navigation must be 100% controllable via standard 5-way D-pad (UP, DOWN, LEFT, RIGHT, CENTER/OK, BACK).
    - Visible, high-contrast focus rings and spring scale overshoots (`FocusAnimator`).
    - No tiny text: minimum font size `10sp`, standard body `12sp - 14sp`, headers `20sp - 28sp`.
-4. **Physical Panel Calibration & High Sharpness**:
+3. **Physical Panel Calibration & High Sharpness**:
    - Framebuffer on many TVs (including Xiaomi TVs) renders at 720p and upscales to 1080p. Keep UI dimensions compact (app cards `144dp × 86dp`, super cards `180dp × 104dp`).
    - Always load high-DPI assets using `res.getDrawableForDensity(id, DisplayMetrics.DENSITY_XXHIGH)` to prevent low-res TV assets.
    - Enforce `getWindow().setFormat(PixelFormat.RGBA_8888)` to ensure 32-bit hardware rendering.
@@ -41,12 +37,7 @@ ram_budget: "< 35 MB" active RSS
 
 ## 2. Core Subsystems
 
-### Subsystem A: The Debloat Engine (`tools/`)
-- Pure-Python ADB client (`tv.py`) that operates without external ADB binary dependencies when needed.
-- Automated snapshotting (`recovery.py`) that generates a rollback ledger before making any device changes.
-- Chunked 48 KB binary streaming pipeline (`b64push.py`) capable of sideloading APKs over restricted Android TV debug shells.
-
-### Subsystem B: Your UI Launcher (`launcher/`)
+### Subsystem A: Your UI Launcher (`launcher/`)
 - **Top Header**: Big live clock with separate accent seconds, AM/PM, full date, and circular shortcut actions.
 - **Super Mode (TMDB Recommendations)**: Mixed 16:9 and square streaming cards with TMDb ratings, providers, and deep links.
 - **App Carousel**: Full 16:9 widescreen tiles with banner-priority display, anti-aliased bitmap filtering, and drag-to-reorder via long-press OK.
@@ -81,16 +72,6 @@ RULES:
 2. Ensure parents do not intercept focus with `descendantFocusability="afterDescendants"`.
 3. Check `TvScrollView`: confirm `restoreDefaultFocus` and `onRequestFocusInDescendants` prevent focus hijacking.
 4. Avoid calling `adapter.notifyDataSetChanged()` during active focus transitions.
-```
-
-### Pattern 3: Adding Device Support to Debloater
-```markdown
-ROLE: Android TV Security & Debloating Engineer
-TASK: Create a new OEM device profile under `examples/[oem]-[model]/`.
-RULES:
-1. Always run `python3 tools/check.py <profile>/debloat.txt` against `CORE_RE`.
-2. Inspect `tv.json` to identify vendor-specific PatchWall, telemetry, or bloatware packages.
-3. Validate rollback safety with `tools/restore.sh`.
 ```
 
 ---
