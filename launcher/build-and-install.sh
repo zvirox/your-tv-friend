@@ -17,8 +17,8 @@ TV_SDK=$("$PY" -I "$TOOLS/tv.py" 'getprop ro.build.version.sdk' 2>/dev/null | tr
 if [ -n "$MIN_SDK" ] && [ -n "$TV_SDK" ] && [ "$TV_SDK" -lt "$MIN_SDK" ]; then
   echo "ERROR: this TV runs SDK $TV_SDK and the launcher is built with minSdk $MIN_SDK (app/build.gradle)," >&2
   echo "so pm install would answer INSTALL_FAILED_OLDER_SDK. Nothing was built, pushed or disabled." >&2
-  echo "The debloat half of the repo still applies to that set, from its own home screen; the launcher" >&2
-  echo "half would need your own build with a lower minSdk (docs/TROUBLESHOOTING.md)." >&2
+  echo "That TV can still run the launcher as a normal app (install mode without the Home role); a" >&2
+  echo "Home-capable build would need your own build with a lower minSdk (docs/TROUBLESHOOTING.md)." >&2
   exit 1
 fi
 # macOS: java_home or Homebrew; Linux: the java on PATH.
@@ -195,8 +195,8 @@ case "$HOME_NOW" in
     fi
     rollback_home || true
     if [ -n "$HOME_NOW" ]; then
-      echo "On Google TV this usually means com.google.android.tungsten.setupwraith also claims Home: add it to" >&2
-      echo "your debloat list (see README, Troubleshooting), apply the list, then run this script again." >&2
+      echo "On Google TV this usually means com.google.android.tungsten.setupwraith also claims Home:" >&2
+      echo "disable it over ADB yourself (see README, Troubleshooting), then run this script again." >&2
     fi
     exit 1 ;;
 esac
