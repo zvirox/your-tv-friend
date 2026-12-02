@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="ui-social-title ui-social-desc">
+  <title id="ui-social-title">Your TV Friend — Your UI</title>
+  <desc id="ui-social-desc">A native Android TV launcher in five selectable looks, written in plain Java.</desc>
+  <defs>
+    <linearGradient id="ytf-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#ytf-bg)"/>
+  <g fill="none" stroke="#38bdf8" stroke-opacity="0.14">
+    <circle cx="990" cy="370" r="180"/>
+    <circle cx="990" cy="370" r="250"/>
+    <circle cx="990" cy="370" r="320"/>
+  </g>
+  <rect x="150" y="150" width="72" height="8" rx="4" fill="#38bdf8"/>
+  <text x="150" y="278" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="96" font-weight="700" fill="#f8fafc">Your TV Friend</text>
+  <text x="150" y="342" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" fill="#cbd5e1">Your UI — five looks for Android TV</text>
+  <text x="150" y="394" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="26" fill="#94a3b8">Plain Java · no web views · 26 languages</text>
+  <g>
+    <rect x="198" y="430" width="520" height="150" rx="28" fill="#d9dadc"/>
+    <rect x="212" y="444" width="492" height="122" rx="20" fill="#242a31"/>
+    <rect x="220" y="452" width="476" height="106" rx="18" fill="#101923"/>
+    <g>
+      <path d="M 226 456 H 300 L 292 554 H 226 Z" fill="#6f7071"/>
+      <path d="M 300 456 H 374 L 366 554 H 292 Z" fill="#c98b87"/>
+      <path d="M 374 456 H 448 L 440 554 H 366 Z" fill="#f27a6e"/>
+      <path d="M 448 456 H 522 L 514 554 H 440 Z" fill="#f7cac1"/>
+      <path d="M 522 456 H 694 L 674 554 H 514 Z" fill="#74afe0"/>
+    </g>
+    <path d="M 226 458 Q 460 450 694 458 L 674 552 Q 460 560 244 552 Z" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <path d="M 266 580 L 252 606 H 360 L 374 580 Z" fill="#242a31"/>
+    <path d="M 492 580 L 506 606 H 614 L 600 580 Z" fill="#242a31"/>
+  </g>
+</svg>
