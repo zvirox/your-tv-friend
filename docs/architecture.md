@@ -14,26 +14,29 @@ quoting a target as a result.
 │                        YOUR TV FRIEND TOPOLOGY                         │
 └────────────────────────────────────────────────────────────────────────┘
                                      │
-           ┌─────────────────────────┴─────────────────────────┐
-           ▼                                                   ▼
-┌───────────────────────────────────────┐   ┌───────────────────────────────────────┐
-│           DEBLOAT SUBSYSTEM           │   │                YOUR UI                │
-│               (tools/)                │   │              (launcher/)              │
-├───────────────────────────────────────┼───┼───────────────────────────────────────┤
-│ • Pure-Python ADB client (tv.py)      │   │ • Package: io.yourtv.home           │
-│ • Recovery ledger (recovery.py)       │   │ • Plain Java, no Kotlin, no WebView   │
-│ • Drift check after TV updates        │   │ • One ViewGroup drawn on a Canvas     │
-│   (check.py, --fix)                   │   │ • Five looks behind one Surfaces seam │
-│ • Privacy / ACR / telemetry audit     │   │ • TV Input Framework (HDMI/AV/USB)    │
-│   (privacy.py)                        │   │ • TMDB picks from installed apps      │
-│ • Chunked APK push (b64push.py)       │   │ • Open-Meteo weather, Binance prices  │
-│ • Closed-port check (adb-closed.py)   │   │ • Photo screensaver + sleep timer     │
-│ • 297 device profiles (examples/)     │   │ • 26 language catalogues              │
-└───────────────────────────────────────┴───┴───────────────────────────────────────┘
+                                     ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                        YOUR TV FRIEND TOPOLOGY                         │
+└────────────────────────────────────────────────────────────────────────┘
+                                     │
+                                     ▼
+┌───────────────────────────────────────────────────────────────────────┐
+│                                 YOUR UI                               │
+│                               (launcher/)                             │
+├───────────────────────────────────────┬───────────────────────────────┤
+│ • Package: io.yourtv.home             │ • Plain Java, no WebView      │
+│ • One ViewGroup drawn on a Canvas     │ • Five looks, one Surfaces    │
+│ • TV Input Framework (HDMI/AV/USB)    │   seam                        │
+│ • Open-Meteo weather, Binance prices  │ • TMDB picks from apps        │
+│ • Photo screensaver + sleep timer     │ • 26 language catalogues      │
+└───────────────────────────────────────┴───────────────────────────────┘
+  Host-side deploy tools (tools/): ADB client tv.py, chunked push b64push.py,
+  closed-port check adb-closed.py.
 ```
 
-The two halves are independent: the tools talk to the TV from a computer over `adb` or their own
-ADB client, and the launcher is an ordinary APK. The only place they meet is the launcher's own
+Host-side build and deploy tools live in `tools/` (ADB client `tv.py`, chunked push
+`b64push.py`): they talk to the TV from a computer over `adb` or their own ADB
+client, and the launcher is an ordinary APK. The only place they meet is the launcher's own
 `HomeMode`, which drives the TV through **its own** ADB connection (`127.0.0.1:5555`).
 
 ---
@@ -262,7 +265,6 @@ build installed as a normal app:
 | **Dependencies** | framework only | the three AndroidX entries are unused (§6) |
 | **Min / target SDK** | 26 (Android 8.0) / 34 (Android 14) | compiled with SDK 34, Java 17 |
 | **Languages** | 26 | `assets/i18n` |
-| **Device profiles** | 297 | `examples/` |
 
 The earlier "< 35 MB RSS" and "248 KB APK" figures in this document were targets, never results; they
 have been replaced with the measurements above.

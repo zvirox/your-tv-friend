@@ -1,6 +1,6 @@
 # Your TV Friend: Testing & Verification Runbook
 
-End-to-end verification for the **Your UI** launcher and the `tools/` debloat engine on Android TV
+End-to-end verification for the **Your UI** launcher on Android TV
 and Google TV hardware. The launcher draws everything itself and keeps focus in its own code, so
 most of this is done by pressing a remote (or the same keycodes over ADB) and looking at the screen.
 
@@ -16,7 +16,6 @@ most of this is done by pressing a remote (or the same keycodes over ADB) and lo
 | **All Apps** | Sheet | Opens over the home screen (fade + scale), 5 columns, Back closes it | Drawer shortcut or the OEM All Apps key |
 | **Settings** | Nine panes | Every pane opens; Theme switches look live; TalkBack reads the rows | Top button *Home Settings* |
 | **Icon sharpness** | Rendering | Icons and banners are crisp on a 1080p/4K panel | Screenshot at native size |
-| **Debloat safety** | Tools | List is refused if it would remove something the TV needs | `python3 tools/check.py <list>` |
 
 ---
 
@@ -94,25 +93,14 @@ file tv_test.png
 
 ---
 
-## 4. Debloater Safety Verification
+## 4. ADB Port Check
 
-Before running `tools/disable.sh` on any TV model:
+After setup, when debugging has been switched off on the TV:
 
 ```bash
-# 1. Audit the list against the safety rules
-python3 tools/check.py examples/xiaomi-mitv-aetp0-dofus/debloat.txt
-
-# 2. Check the connected TV's packages
-python3 tools/tv.py 'pm list packages'
-
-# 3. Verify Wi-Fi ownership (the package owning the saved network must be protected)
-python3 tools/tv.py 'dumpsys wifi' | grep -i cname
+# Verify port 5555 refuses connections again
+python3 tools/adb-closed.py <TV_IP>
 ```
-
-A list must be refused when it names a system-critical package (`CORE_RE`), the package that owns
-the saved Wi-Fi network, or a package under an active HDMI/AV input. Nothing is uninstalled:
-`disable.sh` only calls `pm disable-user --user 0`, and `restore.sh` replays the recorded
-pre-change state.
 
 ---
 

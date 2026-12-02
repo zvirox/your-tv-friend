@@ -138,8 +138,8 @@ through every step.
 
 ## [0.0.1] - 2026-10-25 (Initial Stable Release)
 
-The first stable release: the non-destructive debloat tools under `tools/`, and the **Glass UI**
-launcher (`io.yourtv.home`) as the TV's home screen.
+The first stable release: the **Glass UI** launcher (`io.yourtv.home`) as the TV's home screen,
+with the host-side install tools under `tools/`.
 
 ### Added
 
@@ -161,16 +161,9 @@ launcher (`io.yourtv.home`) as the TV's home screen.
   others) open the grid.
 - **26 language catalogues** in `assets/i18n`, with named-placeholder patterns and plural rules.
 
-#### Debloat tools (`tools/`)
-- `disable.sh` — validates a bare-package list and disables each package with
-  `pm disable-user --user 0`; nothing is uninstalled.
-- `restore.sh` / `recovery.py` — records the TV's real pre-change state and replays it, so undo
-  means undo.
-- `check.py` — reports drift after a firmware update, and re-applies the list with `--fix`.
-- `privacy.py` — audits voice, ACR and telemetry packages with the evidence for each name.
+#### Host-side tools (`tools/`)
 - `b64push.py` — pushes the APK through one shell channel in 48 KB base64 chunks.
 - `adb-closed.py` — checks that the TV's ADB port is closed again after debugging is switched off.
-- 297 per-model profiles in `examples/`.
 
 ### Note
 
