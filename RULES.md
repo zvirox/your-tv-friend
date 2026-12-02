@@ -48,6 +48,13 @@ These work today and are treated as frozen:
 | **Content pipelines** | TMDB recommendations, weather fetch/slots, image loader, network use, caching |
 | **Settings** | existing settings entries, their semantics, and what they toggle |
 
+> **Decision 2026-12-02 (user-approved, option B):** the repo is a launcher-only project — the
+> standalone debloat tools and `examples/` profiles were removed (see tag
+> `backup/pre-debloat-removal-20261202`). The `DEBLOAT` array inside
+> `launcher/.../HomeMode.java` is **intentionally kept**: it is part of the launcher's own
+> "Your UI mode" switch, works today, and removing it would change behaviour on every installed
+> TV. Do not flag it for removal or "cleanup" in future sessions.
+
 Also frozen: anything not visibly part of the requested change.
 
 ## 4. Approval protocol
