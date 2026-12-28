@@ -361,8 +361,8 @@ final class HomeMode {
             boolean jmOurs = !jm || setJmHome(adb, PKG);
             if (!jmOurs) AppLog.w("JmLauncher keeps the Home button: " + JM_HOME + " didn't take");
             JSONObject started = state(c);
-            started.put("mode", FREE).put("homeReverted", false).put("setupHome", setupHome);
-            save(c, started);
+            started.put("mode", FREE).put("phase", "switching").put("homeReverted", false).put("setupHome", setupHome);
+            if (!save(c, started)) throw new IOException(Ui.tr("Couldn't save the switch state"));
             List<String> targets = targets(home, dream, setupHome);
             Set<String> disabled = new HashSet<>(stringList(state(c), "disabled"));
             Set<String> present = packages(adb, "");
@@ -410,9 +410,9 @@ final class HomeMode {
             }
             record(adb, disabled);
             s = state(c);
-            s.put("mode", FREE).put("since", System.currentTimeMillis()).put("homeReverted", false)
+            s.put("mode", FREE).put("phase", "complete").put("since", System.currentTimeMillis()).put("homeReverted", false)
                     .put("disabled", new JSONArray(sorted(disabled))).put("setupHome", setupHome);
-            save(c, s);
+            if (!save(c, s)) throw new IOException(Ui.tr("Couldn't save the completed switch state"));
             if (RemoteKeys.supported()) {
                 try {
                     remoteService(c, adb, true);
@@ -427,6 +427,11 @@ final class HomeMode {
             adb.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
             ModeJob.schedule(c, ModeJob.MEMORY, FREE, 120_000);
         } catch (Exception e) {
+            JSONObject failed = state(c);
+            if ("switching".equals(failed.optString("phase"))) {
+                try { failed.put("mode", ORIGINAL).remove("phase"); } catch (JSONException ignored) {}
+                save(c, failed);
+            }
             done(c, Ui.trf("Couldn't turn on Your UI: {error}", "error", e.getMessage()));
         }
     }
@@ -581,7 +586,10 @@ final class HomeMode {
                 restoreScreensaver(adb, s);
                 SleepTimer.stop(app);   // its row shows Unavailable from now on
                 s.put("homeReverted", true).put("disabled", kept);
-                save(app, s);
+                if (!save(app, s)) {
+                    AppLog.w("could not save the completed home revert state");
+                    return;
+                }
                 notice(app, Ui.tr("Your UI's home screen crashed 3 times in a row; I switched back to the original one."));
                 adb.shell("am start -a android.intent.action.MAIN -c android.intent.category.HOME");
             } catch (Exception e) {
@@ -813,7 +821,7 @@ final class HomeMode {
     // Nested classes ("Outer$Inner") are valid; every shell command that takes one quotes it, so $ stays literal.
     private static final Pattern COMPONENT = Pattern.compile("[A-Za-z][\\w.]*/[\\w.$]+");
 
-    private static String safeComponent(String component) {
+    static String safeComponent(String component) {
         return COMPONENT.matcher(component).matches() ? component : "";
     }
 
@@ -929,14 +937,17 @@ final class HomeMode {
         return metrics == null ? null : metrics.optJSONObject(mode);
     }
 
-    // MARK: - State (a file shared by the two processes; atomic writes)
+    // MARK: - State (a file shared by the app's processes; atomic, unique temp per process)
 
     static JSONObject state(Context c) {
         synchronized (FILE_LOCK) {
-            File f = new File(c.getFilesDir(), "home-state.json");
+            File dir = c.getFilesDir();
+            File f = new File(dir, "home-state.json");
             if (!f.exists()) return defaults();
-            try (FileInputStream in = new FileInputStream(f)) {
-                byte[] data = new byte[(int) f.length()];
+            try (java.io.RandomAccessFile lockIn = new java.io.RandomAccessFile(new File(dir, "home-state.lock"), "rw");
+                 java.nio.channels.FileLock ignored = lockIn.getChannel().lock(0, Long.MAX_VALUE, true);
+                 FileInputStream in = new FileInputStream(f)) {
+                byte[] data = new byte[(int) Math.min(f.length(), 1024 * 1024)];
                 int read = 0;
                 while (read < data.length) {
                     int n = in.read(data, read, data.length - read);
@@ -958,18 +969,36 @@ final class HomeMode {
         }
     }
 
-    static void save(Context c, JSONObject s) {
+    static boolean save(Context c, JSONObject s) {
         synchronized (FILE_LOCK) {
             File dir = c.getFilesDir();
-            File tmp = new File(dir, "home-state.json.tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(s.toString().getBytes(StandardCharsets.UTF_8));
-                out.getFD().sync();
+            File target = new File(dir, "home-state.json");
+            File tmp = new File(dir, "home-state." + android.os.Process.myPid() + "." + System.nanoTime() + ".tmp");
+            try (java.io.RandomAccessFile tmpOut = new java.io.RandomAccessFile(tmp, "rw");
+                 java.nio.channels.FileLock ignored = tmpOut.getChannel().lock()) {
+                tmpOut.write(s.toString().getBytes(StandardCharsets.UTF_8));
+                tmpOut.getFD().sync();
             } catch (IOException e) {
                 AppLog.w("could not save the state: " + e.getMessage());
-                return;
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return false;
             }
-            if (!tmp.renameTo(new File(dir, "home-state.json"))) AppLog.w("could not replace the state file");
+            try (java.io.RandomAccessFile lockOut = new java.io.RandomAccessFile(new File(dir, "home-state.lock"), "rw");
+                 java.nio.channels.FileLock ignored = lockOut.getChannel().lock()) {
+                if (!tmp.renameTo(target)) {
+                    AppLog.w("could not replace the state file");
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    return false;
+                }
+                return true;
+            } catch (IOException e) {
+                AppLog.w("could not replace the state file: " + e.getMessage());
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+                return false;
+            }
         }
     }
 

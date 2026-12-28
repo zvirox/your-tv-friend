@@ -281,15 +281,24 @@ final class Prefs {
     /** A temporary file per process (two can start together after an update), synced before it replaces the old one. */
     private static boolean writeKeys(String text) {
         File tmp = new File(app.getFilesDir(), "remote-keys." + android.os.Process.myPid() + ".tmp");
-        try (FileOutputStream out = new FileOutputStream(tmp)) {
-            out.write(text.getBytes(StandardCharsets.UTF_8));
-            out.getFD().sync();
+        try (java.io.RandomAccessFile tmpOut = new java.io.RandomAccessFile(tmp, "rw");
+             java.nio.channels.FileLock ignored = tmpOut.getChannel().lock()) {
+            tmpOut.write(text.getBytes(StandardCharsets.UTF_8));
+            tmpOut.getFD().sync();
         } catch (IOException e) {
             //noinspection ResultOfMethodCallIgnored
             tmp.delete();
             return false;
         }
-        return tmp.renameTo(keysFile());
+        File lockFile = new File(app.getFilesDir(), "remote-keys.lock");
+        try (java.io.RandomAccessFile lockOut = new java.io.RandomAccessFile(lockFile, "rw");
+             java.nio.channels.FileLock ignored = lockOut.getChannel().lock()) {
+            return tmp.renameTo(keysFile());
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+            return false;
+        }
     }
 
     /** Choices saved before they moved to the file (in SharedPreferences) are copied there once. */

@@ -60,7 +60,7 @@ final class Recs {
     private static final int ANIMATION = 16;
     private static final long LIST_EVERY = 6 * 3600_000L;
     /** Bump when what is saved for each title changes (the saved list is discarded and fetched again). */
-    private static final int CACHE_VERSION = 4;
+    private static final int CACHE_VERSION = 5;
     private static final int MANHA = 0, TARDE = 1, NOITE = 2;
     /** Service name on TMDB (part of the name, lowercase) → TV app (HomeApps key, package). */
     private static final String[][] SERVICES = {
@@ -169,7 +169,9 @@ final class Recs {
         File f = new File(c.getFilesDir(), "recs-status.json");
         if (!f.exists() || !hasKey(c)) return new JSONObject();
         try (FileInputStream in = new FileInputStream(f)) {
-            return new JSONObject(read(in));
+            JSONObject status = new JSONObject(HttpText.read(in));
+            return status.optInt("cacheVersion", 0) == CACHE_VERSION ? status : new JSONObject();
+
         } catch (Exception e) {
             return new JSONObject();
         }
@@ -177,7 +179,7 @@ final class Recs {
 
     private void writeStatus() {
         try (FileOutputStream out = new FileOutputStream(new File(context.getFilesDir(), "recs-status.json"))) {
-            out.write(new JSONObject().put("count", picks.size()).put("error", error).put("at", System.currentTimeMillis())
+            out.write(new JSONObject().put("cacheVersion", CACHE_VERSION).put("count", picks.size()).put("error", error).put("at", System.currentTimeMillis())
                     .toString().getBytes(StandardCharsets.UTF_8));
         } catch (Exception ignored) {
         }
@@ -691,7 +693,7 @@ final class Recs {
         try {
             int code = c.getResponseCode();
             if (code != 200) throw new IOException("Watchmode returned HTTP " + code);
-            return read(c.getInputStream());
+            return HttpText.read(c.getInputStream());
         } finally {
             c.disconnect();
         }
@@ -711,7 +713,7 @@ final class Recs {
             int code = c.getResponseCode();
             if (code == 401) throw new IOException("TMDB rejected the key");
             if (code != 200) throw new IOException("TMDB returned HTTP " + code);
-            return new JSONObject(read(c.getInputStream()));
+            return new JSONObject(HttpText.read(c.getInputStream()));
         } finally {
             c.disconnect();
         }
@@ -848,11 +850,4 @@ final class Recs {
         return out;
     }
 
-    private static String read(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int n;
-        while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
-        return out.toString(StandardCharsets.UTF_8.name());
-    }
 }

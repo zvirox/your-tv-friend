@@ -42,6 +42,8 @@ final class Photos {
     static final int MAX = 100;
     /** Smaller ones are icons and thumbnails, not photos. */
     private static final int MIN_SIDE = 640;
+    private static final long MAX_PHOTO_SIZE = 64L * 1024 * 1024;
+    private static final long CLAIM_MAX_AGE = 24L * 60 * 60 * 1000;
 
     private static File dir(Context c) {
         return new File(c.getFilesDir(), "photos");
@@ -66,9 +68,20 @@ final class Photos {
      */
     private static File[] sent(Context c) {
         List<File> out = new ArrayList<>();
+        long now = System.currentTimeMillis();
         for (File in : new File[] {inbox(c), privateInbox(c)}) {
             File[] all = in == null ? null : in.listFiles();
-            if (all != null) for (File f : all) if (!f.getName().startsWith(".") || f.getName().startsWith(CLAIM)) out.add(f);
+            if (all != null) for (File f : all) {
+                if (f.getName().startsWith(CLAIM) && now - f.lastModified() > CLAIM_MAX_AGE) {
+                    f.delete();
+                    continue;
+                }
+                if (f.length() > MAX_PHOTO_SIZE) {
+                    f.delete();
+                    continue;
+                }
+                if (!f.getName().startsWith(".") || f.getName().startsWith(CLAIM)) out.add(f);
+            }
         }
         File[] sorted = out.toArray(new File[0]);
         Arrays.sort(sorted, (a, b) -> original(a.getName()).compareTo(original(b.getName())));

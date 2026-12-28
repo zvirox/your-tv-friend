@@ -173,6 +173,10 @@ final class Adb implements Closeable {
             if (m.command == OKAY) {
                 remote = m.arg0;
             } else if (m.command == WRTE) {
+                if (result.size() + m.data.length > 1024 * 1024) {
+                    send(CLSE, local, m.arg0, null);
+                    throw new IOException(Ui.tr("ADB response too large"));
+                }
                 result.write(m.data);
                 send(OKAY, local, m.arg0, null);
             } else if (m.command == CLSE) {

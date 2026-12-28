@@ -30,8 +30,9 @@ public class PhotoInbox extends ContentProvider {
     /** What tools/photos.py says it sends (?size=), or -1 (then any clean close keeps it). */
     private static long size(Uri uri) {
         try {
-            return Long.parseLong(uri.getQueryParameter("size"));
-        } catch (NumberFormatException e) {   // also when there's none
+            long size = Long.parseLong(uri.getQueryParameter("size"));
+            return size == 0 ? 0 : size;
+        } catch (NumberFormatException | NullPointerException e) {
             return -1;
         }
     }
@@ -40,12 +41,14 @@ public class PhotoInbox extends ContentProvider {
         int caller = Binder.getCallingUid();
         if (caller != SHELL_UID && caller != 0) throw new SecurityException("only adb sends photos");
         String name = uri.getLastPathSegment();
-        if (name == null || name.isEmpty() || name.contains("/") || name.startsWith(".") || !mode.contains("w")) {
+        if (name == null || name.isEmpty() || name.contains("/") || name.startsWith(".") || !mode.contains("w")
+                || !name.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(jpg|jpeg|png|webp|heic|heif)$")) {
             throw new FileNotFoundException("photos only: content://io.yourtv.home.photos/<name>");
         }
         File in = Photos.privateInbox(getContext());
         if (!in.isDirectory() && !in.mkdirs()) throw new FileNotFoundException("can't create " + in);
         long expected = size(uri);
+        if (expected == 0 || expected < -1 || expected > 64L * 1024 * 1024) throw new FileNotFoundException("invalid photo size");
         // Written under a hidden name (an import meanwhile leaves it alone) and named only once all of it came: a send
         // cut short (Ctrl-C, Wi-Fi) also closes cleanly. Imported like a pushed photo, at the next open: an import here,
         // in the main process, could save its stale copy of the settings over :home's (Prefs.setPhotos).
